@@ -48,7 +48,6 @@ const ReelsFeed = ({
       .then((response) => {
         const data = response.data;
 
-        // Saved videos
         if (fetchSaved && data.savedFoods) {
           const mapped = (data.savedFoods || []).map((item) => {
             const food = item.food || item;
@@ -56,17 +55,12 @@ const ReelsFeed = ({
               ...food,
               video: getVideoSrc(food.video),
               saved: true,
-              likeCount: 0,
-              saveCount: 0,
-              commentsCount: 0,
-              liked: false,
             };
           });
           setVideos(mapped);
           return;
         }
 
-        // General / Home videos
         const videoData =
           data.foods || data.foodItems || (Array.isArray(data) ? data : []);
         setVideos(
@@ -82,31 +76,39 @@ const ReelsFeed = ({
       });
   }, [fetchSaved, items]);
 
-  // Initialize counts
+  // Initialize counts — SAB COUNTS 1 SE START (REAL APP JAISE)
   useEffect(() => {
     if (!videos || videos.length === 0) return;
+
     const initial = {};
     videos.forEach((v) => {
       const id = v._id || v.id;
+
       initial[id] = {
-        likes:
+        likes: Math.max(
+          1,
           typeof v.likeCount === "number"
             ? v.likeCount
             : typeof v.likes === "number"
             ? v.likes
-            : 0,
-        saves:
+            : 1
+        ),
+        saves: Math.max(
+          1,
           typeof v.saveCount === "number"
             ? v.saveCount
             : typeof v.saves === "number"
             ? v.saves
-            : 0,
-        comments:
+            : 1
+        ),
+        comments: Math.max(
+          1,
           typeof v.commentsCount === "number"
             ? v.commentsCount
             : typeof v.comments === "number"
-            ? v.comments
-            : 0,
+            ? v.comments.length
+            : 1
+        ),
         liked: !!v.liked,
         saved: !!v.saved,
       };
@@ -114,7 +116,7 @@ const ReelsFeed = ({
     setCounts(initial);
   }, [videos]);
 
-  // Intersection observer for autoplay/pause
+  // Intersection observer
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -134,142 +136,104 @@ const ReelsFeed = ({
     return () => {
       observer.disconnect();
       videos.forEach((v) => {
-        if (v.video && v.video.startsWith("blob:"))
+        if (v.video && v.video.startsWith("blob:")) {
           URL.revokeObjectURL(v.video);
+        }
       });
     };
   }, [videos]);
 
   const setVideoRef = (id) => (el) => {
-    if (!el) {
-      videoRefs.current.delete(id);
-      return;
-    }
-    videoRefs.current.set(id, el);
+    if (!el) videoRefs.current.delete(id);
+    else videoRefs.current.set(id, el);
   };
 
-  // LIKE toggle
-  async function likeVideo(item) {
-    const id = item._id;
-    setCounts((prev) => {
-      const prevCnt = prev[id] || {
-        likes: 0,
-        liked: false,
-        saves: 0,
-        saved: false,
-        comments: 0,
-      };
-      const newLiked = !prevCnt.liked;
-      return {
-        ...prev,
-        [id]: {
-          ...prevCnt,
-          liked: newLiked,
-          likes: prevCnt.likes + (newLiked ? 1 : -1),
-        },
-      };
-    });
+  // LIKE TOGGLE
+  const likeVideo = async (item) => {
+    const id = item._id || item.id;
+
+    setCounts((prev) => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        liked: !prev[id]?.liked,
+        likes: (prev[id]?.likes || 1) + (prev[id]?.liked ? -1 : 1),
+      },
+    }));
 
     try {
-      const response = await axios.post(
+      await axios.post(
         "http://localhost:3000/api/food/like",
         { foodId: id },
         { withCredentials: true }
       );
-      const isLiked =
-        response.data.like ?? response.data.liked ?? response.status === 201;
+      // Success → count already updated optimistically
+    } catch (err) {
+      // Revert on error
       setCounts((prev) => ({
         ...prev,
-        [id]: { ...prev[id], liked: !!isLiked },
-      }));
-    } catch (err) {
-      console.error("Error liking video:", err);
-      // revert
-      setCounts((prev) => {
-        const prevCnt = prev[id] || { likes: 0, liked: false };
-        const revertedLiked = !prevCnt.liked;
-        return {
-          ...prev,
-          [id]: {
-            ...prevCnt,
-            liked: revertedLiked,
-            likes: prevCnt.likes + (revertedLiked ? 1 : -1),
-          },
-        };
-      });
-    }
-  }
-
-  // SAVE toggle
-  async function saveVideo(item) {
-    const id = item._id;
-    setCounts((prev) => {
-      const prevCnt = prev[id] || {
-        saves: 0,
-        saved: false,
-        likes: 0,
-        liked: false,
-        comments: 0,
-      };
-      const newSaved = !prevCnt.saved;
-      return {
-        ...prev,
         [id]: {
-          ...prevCnt,
-          saved: newSaved,
-          saves: prevCnt.saves + (newSaved ? 1 : -1),
+          ...prev[id],
+          liked: !prev[id]?.liked,
+          likes: (prev[id]?.likes || 1) + (prev[id]?.liked ? -1 : 1),
         },
-      };
-    });
+      }));
+      console.error("Like failed:", err);
+    }
+  };
+
+  // SAVE TOGGLE
+  const saveVideo = async (item) => {
+    const id = item._id || item.id;
+
+    const newSaved = !counts[id]?.saved;
+
+    setCounts((prev) => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        saved: newSaved,
+        saves: (prev[id]?.saves || 1) + (newSaved ? 1 : -1),
+      },
+    }));
 
     try {
-      const response = await axios.post(
+      await axios.post(
         "http://localhost:3000/api/food/save",
         { foodId: id },
         { withCredentials: true }
       );
 
-      const isSaved = response.data.save ?? response.data.saved ?? false;
+      if (fetchSaved && !newSaved) {
+        setVideos((prev) => prev.filter((v) => (v._id || v.id) !== id));
+      }
+      if (onSave && !newSaved) onSave(item);
+    } catch (err) {
       setCounts((prev) => ({
         ...prev,
         [id]: {
           ...prev[id],
-          saved: !!isSaved,
-          saves: Math.max(0, prev[id]?.saves ?? 0),
+          saved: !prev[id]?.saved,
+          saves: Math.max(
+            1,
+            (prev[id]?.saves || 1) + (prev[id]?.saved ? 1 : -1)
+          ),
         },
       }));
-
-      if (fetchSaved && !isSaved) {
-        setVideos((prev) => prev.filter((v) => (v._id || v.id) !== id));
-      }
-
-      if (onSave && !isSaved) onSave(item);
-    } catch (err) {
-      console.error("Error saving video:", err);
-      setCounts((prev) => {
-        const prevCnt = prev[id] || { saves: 0, saved: false };
-        const revertedSaved = !prevCnt.saved;
-        return {
-          ...prev,
-          [id]: {
-            ...prevCnt,
-            saved: revertedSaved,
-            saves: prevCnt.saves + (revertedSaved ? 1 : -1),
-          },
-        };
-      });
     }
-  }
-
-  const addCommentStub = (video) => {
-    const id = video._id || video.id;
-    setCounts((prev) => {
-      const prevCnt = prev[id] || { likes: 0, saves: 0, comments: 0 };
-      return { ...prev, [id]: { ...prevCnt, comments: prevCnt.comments + 1 } };
-    });
   };
 
-  // reflect parent items updates
+  const addCommentStub = (item) => {
+    const id = item._id || item.id;
+    setCounts((prev) => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        comments: (prev[id]?.comments || 1) + 1,
+      },
+    }));
+  };
+
   useEffect(() => {
     if (items) setVideos(items);
   }, [items]);
@@ -280,84 +244,81 @@ const ReelsFeed = ({
         {videos.length === 0 && (
           <div className="empty-message">No videos found.</div>
         )}
-        {videos.map((item) => (
-          <section
-            key={item._id || item.id}
-            className="reel-item"
-            role="listitem"
-          >
-            <div className="reel-inner">
-              <video
-                ref={setVideoRef(item._id || item.id)}
-                src={item.video}
-                muted
-                playsInline
-                loop
-                autoPlay
-                preload="metadata"
-                className="reel-video"
-              />
-              <div className="reel-overlay">
-                <div className="reel-description" title={item.description}>
-                  {item.description}
+        {videos.map((item) => {
+          const id = item._id || item.id;
+          const count = counts[id] || {
+            likes: 1,
+            saves: 1,
+            comments: 1,
+            liked: false,
+            saved: false,
+          };
+
+          return (
+            <section key={id} className="reel-item" role="listitem">
+              <div className="reel-inner">
+                <video
+                  ref={setVideoRef(id)}
+                  src={item.video}
+                  muted
+                  playsInline
+                  loop
+                  preload="metadata"
+                  className="reel-video"
+                />
+                <div className="reel-overlay">
+                  <div className="reel-description" title={item.description}>
+                    {item.description}
+                  </div>
+                  <Link
+                    className="visit-store"
+                    to={`/food-partner/${item.foodPartner}`}
+                  >
+                    Visit store
+                  </Link>
                 </div>
-                <Link
-                  className="visit-store"
-                  to={`/food-partner/${item.foodPartner}`}
+              </div>
+
+              <div className="actions-column">
+                <div className="action-item" onClick={() => likeVideo(item)}>
+                  <span className="icon">
+                    <i
+                      className={
+                        count.liked
+                          ? "fa-solid fa-heart"
+                          : "fa-regular fa-heart"
+                      }
+                    ></i>
+                  </span>
+                  <small>{count.likes}</small>
+                </div>
+
+                <div className="action-item" onClick={() => saveVideo(item)}>
+                  <span className="icon">
+                    <i
+                      className={
+                        count.saved
+                          ? "fa-solid fa-floppy-disk"
+                          : "fa-regular fa-floppy-disk"
+                      }
+                    ></i>
+                  </span>
+                  <small>{count.saves}</small>
+                </div>
+
+                <div
+                  className="action-item"
+                  onClick={() => addCommentStub(item)}
                 >
-                  Visit store
-                </Link>
+                  <span className="icon">
+                    <i className="fa-solid fa-comment"></i>
+                  </span>
+                  <small>{count.comments}</small>
+                </div>
               </div>
-            </div>
-
-            <div className="actions-column">
-              <div
-                className="action-item"
-                onClick={() => likeVideo(item)}
-                style={{ cursor: "pointer" }}
-              >
-                <span className="icon">
-                  <i
-                    className={
-                      counts[item._id || item.id]?.liked
-                        ? "fa-solid fa-heart"
-                        : "fa-regular fa-heart"
-                    }
-                  ></i>
-                </span>
-                <small>{counts[item._id || item.id]?.likes ?? 0}</small>
-              </div>
-
-              <div
-                className="action-item"
-                onClick={() => saveVideo(item)}
-                style={{ cursor: "pointer" }}
-              >
-                <span className="icon">
-                  <i
-                    className={
-                      counts[item._id || item.id]?.saved
-                        ? "fa-solid fa-floppy-disk"
-                        : "fa-regular fa-floppy-disk"
-                    }
-                  ></i>
-                </span>
-                <small>{counts[item._id || item.id]?.saves ?? 0}</small>
-              </div>
-
-              <div
-                className="action-item"
-                onClick={() => addCommentStub(item)}
-                style={{ cursor: "pointer" }}
-              >
-                <span className="icon">
-                  <i className="fa-solid fa-comment"></i>
-                </span>
-                <small>{counts[item._id || item.id]?.comments ?? 0}</small>
-              </div>
-            </div>
-          </section>
-        ))}
+            </section>
+          );
+        })}
       </div>
 
       {showNav && (
