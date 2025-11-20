@@ -1,0 +1,290 @@
+@import './variables.css';
+
+/* Layout */
+.auth-body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+/* Choose-register / page wrapper (same centering used by auth pages) */
+.auth-page-wrapper {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.auth-subtitle {
+    color: var(--muted);
+    font-size: .95rem;
+    margin-top: 0.25rem;
+    margin-bottom: 1rem
+}
+
+/* Primary / secondary submit-like links used on choose page */
+.auth-submit {
+    display: block;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    text-align: center;
+    font-weight: 700
+}
+
+.auth-submit.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--input-border);
+    font-weight: 600
+}
+
+.auth-alt-action {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.9rem
+}
+
+.auth-alt-action a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none
+}
+
+/* Partner themed background */
+.auth-body.partner {
+    background: var(--bg);
+}
+
+.auth-card {
+    background: linear-gradient(180deg, var(--card), var(--card));
+    width: 100%;
+    max-width: 420px;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 2rem;
+    position: relative;
+    z-index: 0;
+    /* ensure card sits above potential background layers */
+}
+
+/* Partner card (light card with larger soft shadow like screenshot) */
+.auth-card.partner {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 2.25rem 2rem;
+    box-shadow: 0 18px 40px rgba(15, 23, 36, 0.06);
+    max-width: 520px;
+}
+
+.brand {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.brand .logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), #ffb3b3);
+}
+
+.brand h1 {
+    font-size: 1.125rem
+}
+
+.auth-title {
+    font-size: 1.125rem;
+    margin-bottom: .5rem
+}
+
+.auth-sub {
+    color: var(--muted);
+    font-size: .875rem;
+    margin-bottom: 1.25rem
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem
+}
+
+.form-group label {
+    font-size: .75rem;
+    color: var(--muted);
+    font-weight: 600
+}
+
+.form-group input {
+    padding: 0.75rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--text);
+    outline: none;
+    position: relative;
+    z-index: 1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    height: 44px
+}
+
+.form-group input::placeholder {
+    color: var(--muted)
+}
+
+.form-group input:focus {
+    box-shadow: 0 6px 18px rgba(43, 124, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    border-color: var(--partner-accent)
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.75rem
+}
+
+.btn {
+    background: var(--accent);
+    color: white;
+    padding: 0.7rem 1rem;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600
+}
+
+.btn.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--input-border)
+}
+
+.small {
+    font-size: 0.8rem;
+    color: var(--muted)
+}
+
+.auth-footer {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    color: var(--muted)
+}
+
+.auth-footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600
+}
+
+.auth-footer a.secondary {
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: underline
+}
+
+/* Grid helpers for partner form */
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem
+}
+
+.full-width {
+    width: 100%
+}
+
+/* Ensure inputs take full column width and stack on small screens */
+.grid-2 .form-group {
+    width: 100%
+}
+
+@media (max-width:520px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Switch line (small subtle text line) */
+.switch-line {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem
+}
+
+.switch-line .muted {
+    color: var(--muted);
+    font-size: 0.8rem
+}
+
+.switch-line .switch {
+    color: var(--accent);
+    font-weight: 600
+}
+
+/* Partner CTA style */
+.cta-full {
+    margin-top: 0.75rem
+}
+
+.cta-full .btn {
+    width: 100%;
+    padding: 0.9rem;
+    font-size: 1rem;
+    border-radius: 8px
+}
+
+.btn.partner {
+    background: #ff6b6b;
+    box-shadow: 0 8px 24px rgba(43, 124, 255, 0.18);
+    color: #fff
+}
+
+.auth-card.partner .brand .logo {
+    background: linear-gradient(135deg, #ff9a9a, #ff6b6b)
+}
+
+.auth-card.partner .auth-title {
+    font-weight: 700
+}
+
+.auth-card.partner .auth-sub,
+.auth-card.partner .muted {
+    color: var(--muted)
+}
+
+.auth-card.partner .auth-footer a {
+    color: #ff6b6b
+}
+
+.helper {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.25rem
+}
+
+@media (max-width:480px) {
+    .auth-card {
+        padding: 1.25rem;
+        border-radius: 10px
+    }
+}
